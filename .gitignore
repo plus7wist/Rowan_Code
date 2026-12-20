@@ -1,0 +1,8 @@
+*.otf
+*.ttf
+*.ttc
+*.otc
+*.woff
+*.woff2
+__pycache__/
+*.pyc
