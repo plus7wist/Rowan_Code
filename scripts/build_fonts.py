@@ -2,14 +2,15 @@
 """Build Rowan Code fonts from the original Noto Sans Mono CJK SC fonts.
 
 Modified glyphs:
-- lowercase i (cid63237): straight stem with a top-left flag, dot shifted right
+- lowercase i (cid63237): curved tail, rounded top flag, dot shifted right
 - digit 0 (cid63180): round dot inside the counter
 """
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
-from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import RecordingPen
+from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "original"
@@ -31,10 +32,22 @@ SPECS = {
         "style": "Regular",
         "ps_name": "RowanCode-Regular",
         "full_name": "Rowan Code Regular",
-        # stem rectangle: x0, x1, y0, y1
-        "stem": (244, 336, 0, 544),
-        # top-left flag rectangle: x0, x1, y0, y1 (thickness 64)
-        "flag": (150, 270, 480, 544),
+        # i outline: curved tail + rounded top flag, drawn as Bezier segments
+        "i_outline": [
+            ("moveTo", (352, -12)),
+            ("curveTo", (366, -12), (374, -3), (386, 10)),
+            ("lineTo", (379, 60)),
+            ("curveTo", (371, 49), (365, 45), (359, 45)),
+            ("curveTo", (345, 45), (336, 65), (336, 114)),
+            ("lineTo", (336, 544)),
+            ("lineTo", (182, 544)),
+            ("curveTo", (164, 544), (150, 529), (150, 512)),
+            ("curveTo", (150, 495), (164, 480), (182, 480)),
+            ("lineTo", (244, 480)),
+            ("lineTo", (244, 119)),
+            ("curveTo", (244, 34), (294, -12), (352, -12)),
+            ("closePath",),
+        ],
         # round dot shifted right by 40
         "dot": [
             ("moveTo", (290, 656)),
@@ -42,6 +55,7 @@ SPECS = {
             ("curveTo", (354, 752), (327, 777), (290, 777)),
             ("curveTo", (253, 777), (226, 752), (226, 716)),
             ("curveTo", (226, 680), (253, 656), (290, 656)),
+            ("closePath",),
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 357, 56),
@@ -52,10 +66,22 @@ SPECS = {
         "style": "Bold",
         "ps_name": "RowanCode-Bold",
         "full_name": "Rowan Code Bold",
-        # stem rectangle: x0, x1, y0, y1
-        "stem": (216, 364, 0, 562),
-        # top-left flag rectangle: x0, x1, y0, y1 (thickness 84)
-        "flag": (130, 270, 478, 562),
+        # i outline: curved tail + rounded top flag, drawn as Bezier segments
+        "i_outline": [
+            ("moveTo", (372, -12)),
+            ("curveTo", (394, -12), (406, -3), (424, 10)),
+            ("lineTo", (411, 90)),
+            ("curveTo", (403, 82), (396, 78), (390, 78)),
+            ("curveTo", (375, 78), (364, 93), (364, 135)),
+            ("lineTo", (364, 562)),
+            ("lineTo", (172, 562)),
+            ("curveTo", (149, 562), (130, 544), (130, 520)),
+            ("curveTo", (130, 496), (149, 478), (172, 478)),
+            ("lineTo", (216, 478)),
+            ("lineTo", (216, 141)),
+            ("curveTo", (216, 47), (275, -12), (372, -12)),
+            ("closePath",),
+        ],
         # round dot shifted right by 40
         "dot": [
             ("moveTo", (290, 653)),
@@ -63,6 +89,7 @@ SPECS = {
             ("curveTo", (378, 781), (342, 816), (290, 816)),
             ("curveTo", (238, 816), (202, 781), (202, 734)),
             ("curveTo", (202, 686), (238, 653), (290, 653)),
+            ("closePath",),
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 362, 48),
@@ -70,24 +97,16 @@ SPECS = {
 }
 
 
+def draw_commands(pen, commands):
+    for op, *args in commands:
+        getattr(pen, op)(*args)
+
+
 def build_i_outline(spec, glyphset):
     """Return a T2CharStringPen with the modified i outline drawn."""
-    sx0, sx1, sy0, sy1 = spec["stem"]
-    tx0, tx1, ty0, ty1 = spec["flag"]
-
-    # Merge stem and top-left flag into one clean contour.
     pen = T2CharStringPen(500, glyphset)
-    pen.moveTo((sx0, sy0))
-    pen.lineTo((sx1, sy0))
-    pen.lineTo((sx1, sy1))
-    pen.lineTo((tx0, ty1))
-    pen.lineTo((tx0, ty0))
-    pen.lineTo((sx0, ty0))
-    pen.closePath()
-
-    for op, *args in spec["dot"]:
-        getattr(pen, op)(*args)
-    pen.closePath()
+    draw_commands(pen, spec["i_outline"])
+    draw_commands(pen, spec["dot"])
     return pen
 
 
@@ -152,7 +171,9 @@ def build(spec):
     new_charstring.private = old_charstring.private
     charstrings[I_GLYPH] = new_charstring
 
-    xmin = min(spec["stem"][0], spec["flag"][0])
+    bounds_pen = BoundsPen(glyphset)
+    new_charstring.draw(bounds_pen)
+    xmin = bounds_pen.bounds[0]
     hmtx[I_GLYPH] = (adv, xmin)
 
     add_zero_dot(f, spec)
