@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Build Rowan Code fonts from the original Noto Sans Mono CJK SC fonts.
 
-Only the lowercase i glyph (cid63237) is modified:
-- a horizontal foot is added at the baseline
-- a short horizontal flag is added at the top-left of the stem
+Modified glyphs:
+- lowercase i (cid63237): horizontal foot and top-left flag
+- digit 0 (cid63180): round dot inside the counter
 """
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
 from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.recordingPen import RecordingPen
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "original"
@@ -16,6 +17,8 @@ DIST = ROOT / "dist"
 DIST.mkdir(parents=True, exist_ok=True)
 
 I_GLYPH = "cid63237"
+ZERO_GLYPH = "cid63180"
+KAPPA = 0.5523
 
 FAMILY = "Rowan Code"
 
@@ -42,6 +45,8 @@ SPECS = {
             ("curveTo", (213, 777), (186, 752), (186, 716)),
             ("curveTo", (186, 680), (213, 656), (250, 656)),
         ],
+        # dot inside 0: center x, center y, radius
+        "zero_dot": (250, 357, 56),
     },
     "bold": {
         "src": SRC / "NotoSansMonoCJKsc-Bold.otf",
@@ -63,6 +68,8 @@ SPECS = {
             ("curveTo", (198, 816), (162, 781), (162, 734)),
             ("curveTo", (162, 686), (198, 653), (250, 653)),
         ],
+        # dot inside 0: center x, center y, radius
+        "zero_dot": (250, 362, 48),
     },
 }
 
@@ -92,6 +99,33 @@ def build_i_outline(spec, glyphset):
         getattr(pen, op)(*args)
     pen.closePath()
     return pen
+
+
+def add_zero_dot(f, spec):
+    """Add a round dot inside the counter of digit 0."""
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+    glyphset = f.getGlyphSet()
+    old_charstring = charstrings[ZERO_GLYPH]
+
+    recording = RecordingPen()
+    glyphset[ZERO_GLYPH].draw(recording)
+
+    pen = T2CharStringPen(500, glyphset)
+    for op, args in recording.value:
+        getattr(pen, op)(*args)
+
+    cx, cy, r = spec["zero_dot"]
+    k = KAPPA * r
+    pen.moveTo((cx, cy - r))
+    pen.curveTo((cx + k, cy - r), (cx + r, cy - k), (cx + r, cy))
+    pen.curveTo((cx + r, cy + k), (cx + k, cy + r), (cx, cy + r))
+    pen.curveTo((cx - k, cy + r), (cx - r, cy + k), (cx - r, cy))
+    pen.curveTo((cx - r, cy - k), (cx - k, cy - r), (cx, cy - r))
+    pen.closePath()
+
+    new_charstring = pen.getCharString()
+    new_charstring.private = old_charstring.private
+    charstrings[ZERO_GLYPH] = new_charstring
 
 
 def rename_font(f, spec):
@@ -130,6 +164,8 @@ def build(spec):
 
     xmin = min(spec["foot"][0], spec["flag"][0])
     hmtx[I_GLYPH] = (adv, xmin)
+
+    add_zero_dot(f, spec)
 
     rename_font(f, spec)
     f.save(spec["dst"])

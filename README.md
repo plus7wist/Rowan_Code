@@ -1,6 +1,6 @@
 # Rowan Code
 
-基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i 的字形。
+基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i 和数字 0 的字形。
 
 ## 字体命名
 
@@ -29,6 +29,12 @@
 - 顶部短线: x 110 到 230，y 489 到 562，粗细 73
 - 圆点: 保持原字形
 - left side bearing: 95
+
+## 0 字形参数
+
+- Regular: 圆点中心 (250, 357)，半径 56
+- Bold: 圆点中心 (250, 362)，半径 48
+- advance width: 保持 500，外轮廓不变
 
 ## 目录结构
 
