@@ -2,7 +2,7 @@
 """Build Rowan Code fonts from the original Noto Sans Mono CJK SC fonts.
 
 Modified glyphs:
-- lowercase i (cid63237): horizontal foot and top-left flag
+- lowercase i (cid63237): straight stem with a top-left flag, dot shifted right
 - digit 0 (cid63180): round dot inside the counter
 """
 from pathlib import Path
@@ -31,19 +31,17 @@ SPECS = {
         "style": "Regular",
         "ps_name": "RowanCode-Regular",
         "full_name": "Rowan Code Regular",
-        # foot rectangle: x0, x1, y0, y1
-        "foot": (110, 390, 0, 64),
         # stem rectangle: x0, x1, y0, y1
-        "stem": (204, 296, 64, 544),
-        # top-left flag rectangle: x0, x1, y0, y1 (thickness 56)
-        "flag": (130, 230, 488, 544),
-        # original round dot, kept unchanged
+        "stem": (244, 336, 0, 544),
+        # top-left flag rectangle: x0, x1, y0, y1 (thickness 64)
+        "flag": (150, 270, 480, 544),
+        # round dot shifted right by 40
         "dot": [
-            ("moveTo", (250, 656)),
-            ("curveTo", (287, 656), (314, 680), (314, 716)),
-            ("curveTo", (314, 752), (287, 777), (250, 777)),
-            ("curveTo", (213, 777), (186, 752), (186, 716)),
-            ("curveTo", (186, 680), (213, 656), (250, 656)),
+            ("moveTo", (290, 656)),
+            ("curveTo", (327, 656), (354, 680), (354, 716)),
+            ("curveTo", (354, 752), (327, 777), (290, 777)),
+            ("curveTo", (253, 777), (226, 752), (226, 716)),
+            ("curveTo", (226, 680), (253, 656), (290, 656)),
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 357, 56),
@@ -54,19 +52,17 @@ SPECS = {
         "style": "Bold",
         "ps_name": "RowanCode-Bold",
         "full_name": "Rowan Code Bold",
-        # foot rectangle: x0, x1, y0, y1
-        "foot": (95, 405, 0, 84),
         # stem rectangle: x0, x1, y0, y1
-        "stem": (176, 324, 84, 562),
-        # top-left flag rectangle: x0, x1, y0, y1 (thickness 73)
-        "flag": (110, 230, 489, 562),
-        # original round dot, kept unchanged
+        "stem": (216, 364, 0, 562),
+        # top-left flag rectangle: x0, x1, y0, y1 (thickness 84)
+        "flag": (130, 270, 478, 562),
+        # round dot shifted right by 40
         "dot": [
-            ("moveTo", (250, 653)),
-            ("curveTo", (302, 653), (338, 686), (338, 734)),
-            ("curveTo", (338, 781), (302, 816), (250, 816)),
-            ("curveTo", (198, 816), (162, 781), (162, 734)),
-            ("curveTo", (162, 686), (198, 653), (250, 653)),
+            ("moveTo", (290, 653)),
+            ("curveTo", (342, 653), (378, 686), (378, 734)),
+            ("curveTo", (378, 781), (342, 816), (290, 816)),
+            ("curveTo", (238, 816), (202, 781), (202, 734)),
+            ("curveTo", (202, 686), (238, 653), (290, 653)),
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 362, 48),
@@ -76,23 +72,17 @@ SPECS = {
 
 def build_i_outline(spec, glyphset):
     """Return a T2CharStringPen with the modified i outline drawn."""
-    fx0, fx1, fy0, fy1 = spec["foot"]
     sx0, sx1, sy0, sy1 = spec["stem"]
     tx0, tx1, ty0, ty1 = spec["flag"]
 
-    # Merge foot, stem and top-left flag into one clean contour.
-    # The flag overlaps the top of the stem, and the stem overlaps the foot.
+    # Merge stem and top-left flag into one clean contour.
     pen = T2CharStringPen(500, glyphset)
-    pen.moveTo((fx0, fy0))
-    pen.lineTo((fx1, fy0))
-    pen.lineTo((fx1, fy1))
-    pen.lineTo((sx1, fy1))
+    pen.moveTo((sx0, sy0))
+    pen.lineTo((sx1, sy0))
     pen.lineTo((sx1, sy1))
     pen.lineTo((tx0, ty1))
     pen.lineTo((tx0, ty0))
     pen.lineTo((sx0, ty0))
-    pen.lineTo((sx0, fy1))
-    pen.lineTo((fx0, fy1))
     pen.closePath()
 
     for op, *args in spec["dot"]:
@@ -162,7 +152,7 @@ def build(spec):
     new_charstring.private = old_charstring.private
     charstrings[I_GLYPH] = new_charstring
 
-    xmin = min(spec["foot"][0], spec["flag"][0])
+    xmin = min(spec["stem"][0], spec["flag"][0])
     hmtx[I_GLYPH] = (adv, xmin)
 
     add_zero_dot(f, spec)
