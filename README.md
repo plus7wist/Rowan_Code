@@ -45,10 +45,12 @@
 
 ## 构建
 
-需要 fontTools。执行：
+在项目根目录创建并使用虚拟环境：
 
 ```
-PYTHONPATH=/home/plus7wist/.local/lib/python3.11/site-packages python3 scripts/build_fonts.py
+python3 -m venv venv
+./venv/bin/pip install fonttools pillow
+./venv/bin/python scripts/build_fonts.py
 ```
 
 输出文件：

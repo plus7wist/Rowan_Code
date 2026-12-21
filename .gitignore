@@ -9,5 +9,6 @@
 *.jpeg
 *.gif
 *.webp
+venv/
 __pycache__/
 *.pyc
