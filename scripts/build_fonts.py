@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Build Rowan Code fonts from the original Noto Sans Mono CJK SC fonts.
+"""Build Rowan Code fonts in two steps.
 
-Modified glyphs:
+Step 1 (--cjk-only): round CJK ideograph corners and cache the result.
+Step 2 (default): apply the Latin glyph edits and naming to the cached CJK
+base fonts and write the final fonts to dist/.
+
+Modified Latin glyphs:
 - lowercase i (cid63237): straight stem with enlarged curved tail, dot shifted left
 - uppercase I (cid63205): top bar shortened symmetrically
 - digit 0 (cid63180): round dot inside the counter
 """
+import argparse
 from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
@@ -13,9 +18,12 @@ from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.ttLib import TTFont
 
+from cjk_rounding import round_cjk_glyphs
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "original"
 DIST = ROOT / "dist"
+CACHE = ROOT / "cache"
 DIST.mkdir(parents=True, exist_ok=True)
 
 I_GLYPH = "cid63237"
@@ -66,6 +74,8 @@ SPECS = {
             "y_bottom": (0, 77),
             "y_top": (655, 735),
         },
+        # uniform corner radius for CJK ideographs
+        "cjk_radius": 24.0,
     },
     "bold": {
         "src": SRC / "NotoSansMonoCJKsc-Bold.otf",
@@ -105,6 +115,8 @@ SPECS = {
             "y_bottom": (0, 122),
             "y_top": (619, 743),
         },
+        # uniform corner radius for CJK ideographs
+        "cjk_radius": 32.0,
     },
 }
 
@@ -195,8 +207,11 @@ def rename_font(f, spec):
     top.Weight = spec["style"]
 
 
-def build(spec):
-    f = TTFont(spec["src"])
+def cjk_cache_path(spec):
+    return CACHE / f"NotoSansMonoCJKsc-{spec['style']}-rounded-r{spec['cjk_radius']:g}.otf"
+
+
+def apply_latin_edits(f, spec):
     glyphset = f.getGlyphSet()
     charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
     hmtx = f["hmtx"]
@@ -225,14 +240,63 @@ def build(spec):
 
     add_zero_dot(f, spec)
 
+
+def build_cjk_cache(spec):
+    cache_path = cjk_cache_path(spec)
+    f = TTFont(spec["src"])
+    total_cjk, rounded_cjk = round_cjk_glyphs(f, spec["cjk_radius"])
+    print(f"rounded {rounded_cjk}/{total_cjk} CJK glyphs (radius={spec['cjk_radius']})")
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    # Rounded glyphs stay inside the original global FontBBox; avoid fontTools'
+    # expensive full-font recalcFontBBox pass over 65k glyphs.
+    f.recalcBBoxes = False
+    f.save(cache_path)
+    print(f"wrote {cache_path}")
+    return cache_path
+
+
+def cache_is_stale(spec):
+    cache_path = cjk_cache_path(spec)
+    if not cache_path.exists():
+        return True
+    return cache_path.stat().st_mtime < spec["src"].stat().st_mtime
+
+
+def build_final(spec, rebuild_cjk=False):
+    if rebuild_cjk or cache_is_stale(spec):
+        if not cjk_cache_path(spec).exists():
+            print(f"CJK cache missing for {spec['style']}, building it first...")
+        build_cjk_cache(spec)
+
+    f = TTFont(cjk_cache_path(spec))
+    apply_latin_edits(f, spec)
     rename_font(f, spec)
-    # All modified outlines stay within the original global FontBBox, so skip
-    # fontTools' expensive full-font recalcFontBBox pass over 65k glyphs.
     f.recalcBBoxes = False
     f.save(spec["dst"])
     print(f"wrote {spec['dst']}")
 
 
+def main():
+    parser = argparse.ArgumentParser(description="Build Rowan Code fonts")
+    parser.add_argument(
+        "--cjk-only",
+        action="store_true",
+        help="only build the cached rounded CJK base fonts",
+    )
+    parser.add_argument(
+        "--rebuild-cjk",
+        action="store_true",
+        help="rebuild the cached rounded CJK base fonts before building final fonts",
+    )
+    args = parser.parse_args()
+
+    if args.cjk_only:
+        for spec in SPECS.values():
+            build_cjk_cache(spec)
+    else:
+        for spec in SPECS.values():
+            build_final(spec, rebuild_cjk=args.rebuild_cjk)
+
+
 if __name__ == "__main__":
-    for spec in SPECS.values():
-        build(spec)
+    main()

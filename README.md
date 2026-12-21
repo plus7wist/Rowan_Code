@@ -1,6 +1,6 @@
 # Rowan Code
 
-基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i 和数字 0 的字形。
+基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i、大写字母 I 和数字 0，并对 CJK 汉字统一做圆角处理。
 
 ## 字体命名
 
@@ -52,10 +52,18 @@
 - Bold: 圆点中心 (250, 362)，半径 48
 - advance width: 保持 500，外轮廓不变
 
+## 中文字形圆角
+
+- 对 CJK 统一表意文字及扩展区的轮廓统一做圆角处理
+- Regular 圆角半径 24，Bold 圆角半径 32
+- 转角阈值 15°，同时处理直线和三次贝塞尔曲线的转角
+- 圆角后的中文字形缓存在 cache/ 目录
+
 ## 目录结构
 
 - original: 原始 Noto Sans Mono CJK SC 字体
 - dist: 生成的 Rowan Code 字体
+- cache: 中文字形圆角缓存
 - scripts: 构建和打包脚本
 - examples: 设计过程中的示例图片
 - release: 打包输出目录
@@ -70,7 +78,26 @@
 ```
 python3 -m venv venv
 ./venv/bin/pip install fonttools pillow
+```
+
+构建分两步。
+
+第一步，生成中文字形圆角缓存。只有在修改中文字形、圆角参数或更新原始字体时才需要，耗时约数分钟：
+
+```
+./venv/bin/python scripts/build_fonts.py --cjk-only
+```
+
+第二步，从缓存构建最终字体。之后只调整西文字形时只需运行这一步，耗时几秒：
+
+```
 ./venv/bin/python scripts/build_fonts.py
+```
+
+缓存按字重和圆角半径保存在 cache/ 目录。缓存不存在或比原始字体旧时，默认构建会自动先执行第一步；需要强制重建缓存时使用：
+
+```
+./venv/bin/python scripts/build_fonts.py --rebuild-cjk
 ```
 
 输出文件：
@@ -88,7 +115,7 @@ dist/RowanCode-Bold.otf
 ./venv/bin/python scripts/package.py
 ```
 
-脚本会先运行构建，再把字体、README、CHANGELOG、LICENSE 和预览图打包到 release/RowanCode-v1.1.0.zip。
+脚本会先运行构建（优先使用 cache/ 中的中文字形缓存），再把字体、README、CHANGELOG、LICENSE 和预览图打包到 release/RowanCode-v1.2.0.zip。
 
 ## 文本渲染
 
