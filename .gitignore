@@ -10,5 +10,6 @@
 *.gif
 *.webp
 venv/
+release/
 __pycache__/
 *.pyc

@@ -40,8 +40,12 @@
 
 - original: 原始 Noto Sans Mono CJK SC 字体
 - dist: 生成的 Rowan Code 字体
-- scripts: 构建脚本
+- scripts: 构建和打包脚本
 - examples: 设计过程中的示例图片
+- release: 打包输出目录
+- CHANGELOG.md: 版本日志
+- VERSION: 当前版本号
+- LICENSE.txt: 字体许可
 
 ## 构建
 
@@ -59,6 +63,16 @@ python3 -m venv venv
 dist/RowanCode-Regular.otf
 dist/RowanCode-Bold.otf
 ```
+
+## 打包
+
+执行：
+
+```
+./venv/bin/python scripts/package.py
+```
+
+脚本会先运行构建，再把字体、README、CHANGELOG、LICENSE 和预览图打包到 release/RowanCode-v1.1.0.zip。
 
 ## 许可
 
