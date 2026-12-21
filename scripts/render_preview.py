@@ -7,7 +7,7 @@ ORIG = ROOT / "original"
 EX = ROOT / "examples" / "fonts"
 OUT = ROOT / "examples" / "i-foot-preview.png"
 
-label_path = "/usr/share/fonts/TTF/DejaVuSans.ttf"
+label_path = "original/NotoSansMonoCJKsc-Regular.otf"
 try:
     label_font = ImageFont.truetype(label_path, 20)
 except Exception:

@@ -4,5 +4,10 @@
 *.otc
 *.woff
 *.woff2
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
 __pycache__/
 *.pyc

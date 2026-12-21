@@ -2,7 +2,7 @@
 """Build Rowan Code fonts from the original Noto Sans Mono CJK SC fonts.
 
 Modified glyphs:
-- lowercase i (cid63237): curved tail, rounded top flag, dot shifted right
+- lowercase i (cid63237): straight stem with enlarged curved tail, dot shifted left
 - digit 0 (cid63180): round dot inside the counter
 """
 from pathlib import Path
@@ -32,29 +32,26 @@ SPECS = {
         "style": "Regular",
         "ps_name": "RowanCode-Regular",
         "full_name": "Rowan Code Regular",
-        # i outline: curved tail + rounded top flag, drawn as Bezier segments
+        # i outline: straight stem with enlarged curved tail
         "i_outline": [
-            ("moveTo", (352, -12)),
-            ("curveTo", (366, -12), (374, -3), (386, 10)),
-            ("lineTo", (379, 60)),
-            ("curveTo", (371, 49), (365, 45), (359, 45)),
-            ("curveTo", (345, 45), (336, 65), (336, 114)),
-            ("lineTo", (336, 544)),
-            ("lineTo", (182, 544)),
-            ("curveTo", (164, 544), (150, 529), (150, 512)),
-            ("curveTo", (150, 495), (164, 480), (182, 480)),
-            ("lineTo", (244, 480)),
-            ("lineTo", (244, 119)),
-            ("curveTo", (244, 34), (294, -12), (352, -12)),
+            ("moveTo", (313, -12)),
+            ("curveTo", (341, -12), (358, -3), (382, 11)),
+            ("lineTo", (368, 68)),
+            ("curveTo", (353, 55), (340, 51), (327, 51)),
+            ("curveTo", (299, 51), (282, 74), (282, 129)),
+            ("lineTo", (282, 544)),
+            ("lineTo", (190, 544)),
+            ("lineTo", (190, 134)),
+            ("curveTo", (190, 38), (240, -12), (313, -12)),
             ("closePath",),
         ],
-        # round dot shifted right by 40
+        # round dot shifted left, centered on stem
         "dot": [
-            ("moveTo", (290, 656)),
-            ("curveTo", (327, 656), (354, 680), (354, 716)),
-            ("curveTo", (354, 752), (327, 777), (290, 777)),
-            ("curveTo", (253, 777), (226, 752), (226, 716)),
-            ("curveTo", (226, 680), (253, 656), (290, 656)),
+            ("moveTo", (236, 656)),
+            ("curveTo", (273, 656), (300, 680), (300, 716)),
+            ("curveTo", (300, 752), (273, 777), (236, 777)),
+            ("curveTo", (199, 777), (172, 752), (172, 716)),
+            ("curveTo", (172, 680), (199, 656), (236, 656)),
             ("closePath",),
         ],
         # dot inside 0: center x, center y, radius
@@ -66,29 +63,26 @@ SPECS = {
         "style": "Bold",
         "ps_name": "RowanCode-Bold",
         "full_name": "Rowan Code Bold",
-        # i outline: curved tail + rounded top flag, drawn as Bezier segments
+        # i outline: straight stem with enlarged curved tail
         "i_outline": [
-            ("moveTo", (372, -12)),
-            ("curveTo", (394, -12), (406, -3), (424, 10)),
-            ("lineTo", (411, 90)),
-            ("curveTo", (403, 82), (396, 78), (390, 78)),
-            ("curveTo", (375, 78), (364, 93), (364, 135)),
-            ("lineTo", (364, 562)),
-            ("lineTo", (172, 562)),
-            ("curveTo", (149, 562), (130, 544), (130, 520)),
-            ("curveTo", (130, 496), (149, 478), (172, 478)),
-            ("lineTo", (216, 478)),
-            ("lineTo", (216, 141)),
-            ("curveTo", (216, 47), (275, -12), (372, -12)),
+            ("moveTo", (322, -12)),
+            ("curveTo", (363, -12), (384, -3), (418, 11)),
+            ("lineTo", (394, 99)),
+            ("curveTo", (379, 90), (367, 86), (355, 86)),
+            ("curveTo", (328, 86), (308, 102), (308, 149)),
+            ("lineTo", (308, 562)),
+            ("lineTo", (160, 562)),
+            ("lineTo", (160, 154)),
+            ("curveTo", (160, 52), (219, -12), (322, -12)),
             ("closePath",),
         ],
-        # round dot shifted right by 40
+        # round dot shifted left, centered on stem
         "dot": [
-            ("moveTo", (290, 653)),
-            ("curveTo", (342, 653), (378, 686), (378, 734)),
-            ("curveTo", (378, 781), (342, 816), (290, 816)),
-            ("curveTo", (238, 816), (202, 781), (202, 734)),
-            ("curveTo", (202, 686), (238, 653), (290, 653)),
+            ("moveTo", (234, 653)),
+            ("curveTo", (286, 653), (322, 686), (322, 734)),
+            ("curveTo", (322, 781), (286, 816), (234, 816)),
+            ("curveTo", (182, 816), (146, 781), (146, 734)),
+            ("curveTo", (146, 686), (182, 653), (234, 653)),
             ("closePath",),
         ],
         # dot inside 0: center x, center y, radius
