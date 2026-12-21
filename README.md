@@ -90,6 +90,23 @@ dist/RowanCode-Bold.otf
 
 脚本会先运行构建，再把字体、README、CHANGELOG、LICENSE 和预览图打包到 release/RowanCode-v1.1.0.zip。
 
+## 文本渲染
+
+用最新构建的 Rowan Code 将文本文件渲染为图片：
+
+```
+./venv/bin/python scripts/render_text.py input.txt output.png
+```
+
+可选参数：
+
+- --font: 指定字体文件，默认使用 dist/RowanCode-Regular.otf
+- --size: 字号，默认 32
+- --padding: 边距，默认 24
+- --line-spacing: 行高倍数，默认 1.4
+- --background: 背景色，默认 white
+- --color: 文字颜色，默认 black
+
 ## 许可
 
 原始字体基于 SIL Open Font License 1.1，修改版保留原版权与许可信息。
