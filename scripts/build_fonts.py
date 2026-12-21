@@ -173,6 +173,9 @@ def build(spec):
     add_zero_dot(f, spec)
 
     rename_font(f, spec)
+    # All modified outlines stay within the original global FontBBox, so skip
+    # fontTools' expensive full-font recalcFontBBox pass over 65k glyphs.
+    f.recalcBBoxes = False
     f.save(spec["dst"])
     print(f"wrote {spec['dst']}")
 
