@@ -3,6 +3,7 @@
 
 Modified glyphs:
 - lowercase i (cid63237): straight stem with enlarged curved tail, dot shifted left
+- uppercase I (cid63205): top bar shortened symmetrically
 - digit 0 (cid63180): round dot inside the counter
 """
 from pathlib import Path
@@ -18,6 +19,7 @@ DIST = ROOT / "dist"
 DIST.mkdir(parents=True, exist_ok=True)
 
 I_GLYPH = "cid63237"
+UPPER_I_GLYPH = "cid63205"
 ZERO_GLYPH = "cid63180"
 KAPPA = 0.5523
 
@@ -56,6 +58,14 @@ SPECS = {
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 357, 56),
+        # uppercase I geometry: stem, bottom bar, symmetric top bar, y ranges
+        "I_geom": {
+            "stem": (203, 297),
+            "bottom": (70, 430),
+            "top": (100, 400),
+            "y_bottom": (0, 77),
+            "y_top": (655, 735),
+        },
     },
     "bold": {
         "src": SRC / "NotoSansMonoCJKsc-Bold.otf",
@@ -87,6 +97,14 @@ SPECS = {
         ],
         # dot inside 0: center x, center y, radius
         "zero_dot": (250, 362, 48),
+        # uppercase I geometry: stem, bottom bar, symmetric top bar, y ranges
+        "I_geom": {
+            "stem": (174, 323),
+            "bottom": (51, 449),
+            "top": (89, 408),
+            "y_bottom": (0, 122),
+            "y_top": (619, 743),
+        },
     },
 }
 
@@ -101,6 +119,31 @@ def build_i_outline(spec, glyphset):
     pen = T2CharStringPen(500, glyphset)
     draw_commands(pen, spec["i_outline"])
     draw_commands(pen, spec["dot"])
+    return pen
+
+
+def build_upper_i_outline(spec, glyphset):
+    """Return a T2CharStringPen with the modified uppercase I outline drawn."""
+    g = spec["I_geom"]
+    sx0, sx1 = g["stem"]
+    bx0, bx1 = g["bottom"]
+    tx0, tx1 = g["top"]
+    yb0, yb1 = g["y_bottom"]
+    yt0, yt1 = g["y_top"]
+    pen = T2CharStringPen(500, glyphset)
+    pen.moveTo((bx0, yb0))
+    pen.lineTo((bx1, yb0))
+    pen.lineTo((bx1, yb1))
+    pen.lineTo((sx1, yb1))
+    pen.lineTo((sx1, yt0))
+    pen.lineTo((tx1, yt0))
+    pen.lineTo((tx1, yt1))
+    pen.lineTo((tx0, yt1))
+    pen.lineTo((tx0, yt0))
+    pen.lineTo((sx0, yt0))
+    pen.lineTo((sx0, yb1))
+    pen.lineTo((bx0, yb1))
+    pen.closePath()
     return pen
 
 
@@ -169,6 +212,16 @@ def build(spec):
     new_charstring.draw(bounds_pen)
     xmin = bounds_pen.bounds[0]
     hmtx[I_GLYPH] = (adv, xmin)
+
+    adv_i, _ = hmtx[UPPER_I_GLYPH]
+    pen_i = build_upper_i_outline(spec, glyphset)
+    new_i = pen_i.getCharString()
+    old_i = charstrings[UPPER_I_GLYPH]
+    new_i.private = old_i.private
+    charstrings[UPPER_I_GLYPH] = new_i
+    bounds_pen_i = BoundsPen(glyphset)
+    new_i.draw(bounds_pen_i)
+    hmtx[UPPER_I_GLYPH] = (adv_i, bounds_pen_i.bounds[0])
 
     add_zero_dot(f, spec)
 
