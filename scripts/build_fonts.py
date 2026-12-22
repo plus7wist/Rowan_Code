@@ -2,8 +2,15 @@
 """Build Rowan Code fonts in two steps.
 
 Step 1 (--cjk-only): round CJK ideograph corners and cache the result.
-Step 2 (default): apply the Latin glyph edits and naming to the cached CJK
-base fonts and write the final fonts to dist/.
+Step 2 (default): apply the Latin glyph edits, normalize cmap-mapped advance
+widths to 500/1000, apply naming, and write the final fonts to dist/.
+
+Normalized advance widths:
+- Half-width glyphs: 500
+- Full-width glyphs: 1000
+- Combining glyphs: 0 (unchanged)
+This makes fontconfig classify the font as dual-width so Pango and GNOME
+Console treat it as monospace.
 
 Modified Latin glyphs:
 - lowercase i (cid63237): straight stem with enlarged curved tail, dot shifted left
@@ -11,11 +18,14 @@ Modified Latin glyphs:
 - digit 0 (cid63180): round dot inside the counter
 """
 import argparse
+import unicodedata
+from collections import Counter
 from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 from cjk_rounding import round_cjk_glyphs
@@ -32,6 +42,9 @@ ZERO_GLYPH = "cid63180"
 KAPPA = 0.5523
 
 FAMILY = "Rowan Code"
+HALF_WIDTH = 500
+FULL_WIDTH = 1000
+SIDE_MARGIN = 20
 
 # Design parameters for the modified lowercase i.
 # Coordinates are in font units (UPM 1000, advance width 500).
@@ -207,6 +220,95 @@ def rename_font(f, spec):
     top.Weight = spec["style"]
 
 
+def normalize_cmap_widths(f):
+    """Normalize cmap-mapped glyph advances to half-width or full-width.
+
+    fontconfig 2.18 computes spacing from the distinct glyph advances in the
+    Unicode cmap: one width is mono, two widths in a 2:1 ratio is dual, and
+    anything else is proportional. Pango only reports a family as monospace
+    for mono/dual/charcell, and GNOME Console filters its font picker by that
+    property. Keep every cmap-mapped nonzero advance at 500 or 1000 so the
+    font is classified as dual-width instead of proportional.
+    """
+    hmtx = f["hmtx"]
+    glyphset = f.getGlyphSet()
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+
+    glyph_codepoints = {}
+    for table in f["cmap"].tables:
+        if table.platformID == 0 or (
+            table.platformID == 3 and table.platEncID in (1, 10)
+        ):
+            for cp, glyph_name in table.cmap.items():
+                glyph_codepoints.setdefault(glyph_name, set()).add(cp)
+
+    changed_glyphs = 0
+    changed_codepoints = 0
+    targets = Counter()
+    scaled_glyphs = 0
+
+    for glyph_name, codepoints in sorted(glyph_codepoints.items()):
+        old_adv, _ = hmtx[glyph_name]
+        if old_adv == 0 or old_adv in (HALF_WIDTH, FULL_WIDTH):
+            continue
+
+        if any(
+            unicodedata.east_asian_width(chr(cp)) in ("W", "F")
+            for cp in codepoints
+        ):
+            target = FULL_WIDTH
+        else:
+            target = HALF_WIDTH
+
+        bounds_pen = BoundsPen(glyphset)
+        glyphset[glyph_name].draw(bounds_pen)
+        bounds = bounds_pen.bounds
+
+        old_charstring = charstrings[glyph_name]
+        private = old_charstring.private
+        if target == private.defaultWidthX:
+            width_operand = None
+        else:
+            width_operand = target - private.nominalWidthX
+        pen = T2CharStringPen(width_operand, glyphset)
+
+        if bounds is not None:
+            xmin, _, xmax, _ = bounds
+            ink_width = xmax - xmin
+            max_ink_width = target - 2 * SIDE_MARGIN
+            scale_x = 1.0
+            if ink_width > max_ink_width > 0:
+                scale_x = max_ink_width / ink_width
+                scaled_glyphs += 1
+            dx = (target - ink_width * scale_x) / 2.0 - xmin * scale_x
+            glyphset[glyph_name].draw(
+                TransformPen(pen, (scale_x, 0, 0, 1, dx, 0))
+            )
+
+        new_charstring = pen.getCharString(
+            private=private,
+            globalSubrs=old_charstring.globalSubrs,
+        )
+        charstrings[glyph_name] = new_charstring
+
+        if bounds is None:
+            new_lsb = 0
+        else:
+            new_bounds_pen = BoundsPen(glyphset)
+            new_charstring.draw(new_bounds_pen)
+            new_lsb = new_bounds_pen.bounds[0] if new_bounds_pen.bounds else 0
+        hmtx[glyph_name] = (target, new_lsb)
+
+        changed_glyphs += 1
+        changed_codepoints += len(codepoints)
+        targets[target] += 1
+
+    print(
+        f"normalized widths: {changed_glyphs} glyphs / {changed_codepoints} codepoints "
+        f"(half={targets[HALF_WIDTH]}, full={targets[FULL_WIDTH]}, scaled={scaled_glyphs})"
+    )
+
+
 def cjk_cache_path(spec):
     return CACHE / f"NotoSansMonoCJKsc-{spec['style']}-rounded-r{spec['cjk_radius']:g}.otf"
 
@@ -270,6 +372,7 @@ def build_final(spec, rebuild_cjk=False):
 
     f = TTFont(cjk_cache_path(spec))
     apply_latin_edits(f, spec)
+    normalize_cmap_widths(f)
     rename_font(f, spec)
     f.recalcBBoxes = False
     f.save(spec["dst"])

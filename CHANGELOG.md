@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 - 2026-12-22
+
+### Added
+- 新增 scripts/render_modified_chars.py，渲染所有宽度被规范化的字符并分页输出
+
+### Changed
+- 将 cmap 映射字形的非零 advance width 统一规范为 500 和 1000，组合用字符保持 0
+- 超出目标格子的字形做水平缩放并居中，同时更新 hmtx 和 CFF charstring 宽度
+- 字体被 fontconfig 识别为 dual-width，Pango 和 GNOME Console 将其视为等宽字体
+
+### Fixed
+- 修复 GNOME Console 字体选择器不显示 Rowan Code 的问题
+
 ## 1.2.0 - 2026-12-21
 
 ### Added
