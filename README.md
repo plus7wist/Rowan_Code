@@ -1,5 +1,7 @@
 # Rowan Code
 
+![Rowan Code 改动预览](rowan-code-preview.png)
+
 基于 Noto Sans Mono CJK SC 修改的等宽字体，提供 Regular 和 Bold 两个字重。
 
 ## 字体命名
@@ -21,7 +23,7 @@
 
 ## 对比图
 
-对比图从 original/ 的原字体和 dist/ 的 Rowan Code 绘制，不提交到 git，发布包会附带。
+对比图从 original/ 的原字体和 dist/ 的 Rowan Code 绘制，不提交到 git，发布包会附带。README 顶部的改动预览图提交到 git。
 
 [i 字形](examples/i_before_after.png)
 
@@ -37,6 +39,12 @@
 
 ```
 ./venv/bin/python scripts/render_feature_comparisons.py
+```
+
+重新生成 README 预览图：
+
+```
+./venv/bin/python scripts/render_readme_preview.py
 ```
 
 ## 构建

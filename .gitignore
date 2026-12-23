@@ -9,6 +9,7 @@
 *.jpeg
 *.gif
 *.webp
+!rowan-code-preview.png
 venv/
 release/
 cache/
