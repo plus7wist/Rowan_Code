@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 - 2026-12-23
+
+### Added
+- 新增 scripts/render_feature_comparisons.py，绘制 i、I、0、中文字形圆角和字符宽度的修复前后对比图
+- 发布包附带 examples/ 下的特性对比图，README 增加对比图链接
+
+### Changed
+- 将常见 A 类和 N 类符号中 advance 为 1000 的字符改为 500，范围包括标点、箭头、数学运算符、杂项技术符号、制表符、块元素、几何图形和杂项符号
+- Box Drawing 和 Block Elements 按 500 格缩放，保持相邻字符无缝拼接
+- 跳过与 W 类和 F 类共用 glyph 的码位，避免破坏全宽字符
+- 精简 README，脚本注释和 docstring 改为中文
+
+### Fixed
+- 修复终端中弯引号等符号因 advance 与 wcwidth 不一致导致的重叠和错位
+
 ## 1.3.0 - 2026-12-22
 
 ### Added
