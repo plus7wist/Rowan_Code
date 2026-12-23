@@ -3,7 +3,14 @@
 
 Step 1 (--cjk-only): round CJK ideograph corners and cache the result.
 Step 2 (default): apply the Latin glyph edits, normalize cmap-mapped advance
-widths to 500/1000, apply naming, and write the final fonts to dist/.
+widths to 500/1000, mark the font as monospaced in its metadata, apply naming,
+and write the final fonts to dist/.
+
+Monospace metadata:
+- post.isFixedPitch = 1
+- OS/2 panose.bProportion = 9 (Monospaced)
+DirectWrite uses these fields for IDWriteFont1::IsMonospacedFont, which Windows
+Terminal's settings UI checks when warning about non-monospaced fonts.
 
 Normalized advance widths:
 - Half-width glyphs: 500
@@ -199,6 +206,17 @@ def add_zero_dot(f, spec):
     charstrings[ZERO_GLYPH] = new_charstring
 
 
+def set_monospace_metadata(f):
+    """Mark the font as monospaced for DirectWrite.
+
+    DirectWrite's IDWriteFont1::IsMonospacedFont checks post.isFixedPitch and
+    PANOSE bProportion. Windows Terminal's settings UI uses it to warn about
+    non-monospaced fonts, so set both fields explicitly.
+    """
+    f["post"].isFixedPitch = 1
+    f["OS/2"].panose.bProportion = 9
+
+
 def rename_font(f, spec):
     name_table = f["name"]
     values = {
@@ -373,6 +391,7 @@ def build_final(spec, rebuild_cjk=False):
     f = TTFont(cjk_cache_path(spec))
     apply_latin_edits(f, spec)
     normalize_cmap_widths(f)
+    set_monospace_metadata(f)
     rename_font(f, spec)
     f.recalcBBoxes = False
     f.save(spec["dst"])
