@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a text file as an image using the latest Rowan Code font."""
+"""使用最新的 Rowan Code 字体把文本文件渲染为图片。"""
 import argparse
 from pathlib import Path
 

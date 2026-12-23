@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Render all characters whose advance width was normalized in Rowan Code.
+"""渲染 Rowan Code 中 advance width 被规范化的所有字符。
 
-Each character is placed in a cell whose width equals its new advance width,
-with a light border around the cell, so overflow or alignment problems are
-visible. Output is split into pages for Regular and Bold under
-examples/modified_chars/.
+每个字符放在宽度等于新 advance 的格子里，并用浅色边框标出格子范围，
+以便发现溢出或对齐问题。输出按 Regular 和 Bold 分页保存到
+examples/modified_chars/。
 """
 import argparse
 from pathlib import Path

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Round sharp corners of CJK glyph outlines in Rowan Code fonts.
+"""对 Rowan Code 字体中的 CJK 字形轮廓做圆角处理。
 
-The rounding step is intentionally independent from the font-specific glyph
-edits in build_fonts.py so it can be applied to any CFF glyph outline.
+圆角处理有意独立于 build_fonts.py 中的字体特定字形修改，因此可以应用
+到任意 CFF 字形轮廓。
 
-Preview:
+预览：
     ./venv/bin/python scripts/cjk_rounding.py --output examples/cjk_rounding_preview.png
 """
 import argparse
@@ -25,21 +25,21 @@ DEFAULT_CHARS = "口国永十人田日繁龘中木"
 DEFAULT_PREVIEW = ROOT / "examples" / "cjk_rounding_preview.png"
 ARC_TOLERANCE = 0.02
 CJK_RANGES = (
-    (0x3400, 0x4DBF),      # CJK Unified Ideographs Extension A
-    (0x4E00, 0x9FFF),      # CJK Unified Ideographs
-    (0x20000, 0x2A6DF),    # Extension B
-    (0x2A700, 0x2B73F),    # Extension C
-    (0x2B740, 0x2B81F),    # Extension D
-    (0x2B820, 0x2CEAF),    # Extension E
-    (0x2CEB0, 0x2EBEF),    # Extension F
-    (0x2EBF0, 0x2EE5F),    # Extension I
-    (0x30000, 0x3134F),    # Extension G
-    (0x31350, 0x323AF),    # Extension H
+    (0x3400, 0x4DBF),      # CJK 统一表意文字扩展 A
+    (0x4E00, 0x9FFF),      # CJK 统一表意文字
+    (0x20000, 0x2A6DF),    # 扩展 B
+    (0x2A700, 0x2B73F),    # 扩展 C
+    (0x2B740, 0x2B81F),    # 扩展 D
+    (0x2B820, 0x2CEAF),    # 扩展 E
+    (0x2CEB0, 0x2EBEF),    # 扩展 F
+    (0x2EBF0, 0x2EE5F),    # 扩展 I
+    (0x30000, 0x3134F),    # 扩展 G
+    (0x31350, 0x323AF),    # 扩展 H
 )
 
 
 def parse_contours(value):
-    """Convert RecordingPen commands to closed contours of line/cubic segments."""
+    """把 RecordingPen 命令转换为由直线和三次贝塞尔曲线组成的闭合轮廓。"""
     contours = []
     segments = []
     start = None
@@ -125,10 +125,10 @@ def tangent_end(seg):
 
 
 def find_t_for_length(points, distance, total_length=None, iterations=2):
-    """Find curve parameter t whose arc length from the start is distance.
+    """查找从起点沿曲线弧长等于 distance 的参数 t。
 
-    Newton iteration starting from distance / total_length is much faster than
-    a full binary search and accurate enough for corner trimming.
+    从 distance / total_length 开始做 Newton 迭代，比完整二分查找快得多，
+    精度也足够用于角部裁剪。
     """
     if total_length is None:
         total_length = calcCubicArcLength(*points, tolerance=ARC_TOLERANCE)
@@ -206,7 +206,7 @@ def distance(a, b):
 
 
 def make_arc(q1, q2, t1, t2, corner_point):
-    """Return a cubic arc from q1 to q2 tangent to t1 and t2."""
+    """返回从 q1 到 q2、分别与 t1 和 t2 相切的三次贝塞尔圆弧。"""
     dir2 = (-t2[0], -t2[1])
     den = cross(t1, dir2)
     r = (q2[0] - q1[0], q2[1] - q1[1])
@@ -406,7 +406,7 @@ def vertical_origin(font, glyph_name):
 
 
 def round_glyphs(font, glyph_names, radius, angle_threshold_deg=15.0):
-    """Round glyphs in place. Returns the list of glyph names that changed."""
+    """原地对字形做圆角处理，返回发生变化的字形名列表。"""
     charstrings = font["CFF "].cff.topDictIndex[0].CharStrings
     glyphset = font.getGlyphSet()
     hmtx = font["hmtx"]
@@ -446,7 +446,7 @@ def round_glyphs(font, glyph_names, radius, angle_threshold_deg=15.0):
 
 
 def round_glyph(font, glyph_name, radius, angle_threshold_deg=15.0):
-    """Round one glyph in place. Returns True when the glyph changed."""
+    """原地对单个字形做圆角处理，发生变化时返回 True。"""
     return bool(round_glyphs(font, [glyph_name], radius, angle_threshold_deg))
 
 
@@ -531,7 +531,7 @@ def preview(args):
             build_rounded_preview_font(source, rounded, chars, radius, args.angle_threshold)
             rows.append((f"CJK {style} original", source))
             rows.append((f"CJK {style} rounded R={radius}", rounded))
-        # Reorder into 2x2: Regular original/rounded on top, Bold below.
+        # 重新排成 2x2：Regular 原始/圆角在上，Bold 在下。
         ordered = [rows[0], rows[1], rows[2], rows[3]]
         make_comparison_image(ordered, chars, args.output)
     print(f"preview chars: {chars}")

@@ -1,6 +1,6 @@
 # Rowan Code
 
-基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i、大写字母 I 和数字 0，并对 CJK 汉字统一做圆角处理。
+基于 Noto Sans Mono CJK SC 修改的等宽字体，当前修改小写字母 i、大写字母 I 和数字 0，对 CJK 汉字统一做圆角处理，并规范化字符宽度以兼容默认终端的 wcwidth。
 
 ## 字体命名
 
@@ -13,6 +13,8 @@
 ## i 字形参数
 
 坐标单位为 font unit，UPM 为 1000，advance width 保持 500。
+
+[i 字形对比图](examples/i_before_after.png)
 
 ### Regular
 
@@ -32,6 +34,8 @@
 
 ## I 字形参数
 
+[I 字形对比图](examples/I_before_after.png)
+
 ### Regular
 
 - 竖干: x 203 到 297
@@ -48,16 +52,31 @@
 
 ## 0 字形参数
 
+[0 字形对比图](examples/zero_before_after.png)
+
 - Regular: 圆点中心 (250, 357)，半径 56
 - Bold: 圆点中心 (250, 362)，半径 48
 - advance width: 保持 500，外轮廓不变
 
 ## 中文字形圆角
 
+[中文字形圆角对比图](examples/cjk_rounding_before_after.png)
+
 - 对 CJK 统一表意文字及扩展区的轮廓统一做圆角处理
 - Regular 圆角半径 24，Bold 圆角半径 32
 - 转角阈值 15°，同时处理直线和三次贝塞尔曲线的转角
 - 圆角后的中文字形缓存在 cache/ 目录
+
+## 字符宽度规范化
+
+[字符宽度对比图](examples/width_fix_before_after.png)
+
+- cmap 映射字形的非零 advance width 统一规范为 500 或 1000，组合字符保持 0
+- 默认 wcwidth 视为一格的常见 A 类和 N 类符号，若源字体中为 1000 则改为 500
+- 修复范围包括 Latin-1 符号、General Punctuation、Arrows、Mathematical Operators、Miscellaneous Technical、Box Drawing、Block Elements、Geometric Shapes、Miscellaneous Symbols
+- Box Drawing 和 Block Elements 以 x=0 为原点水平缩放 0.5，保持相邻字符无缝拼接
+- 与 W 类和 F 类共用 glyph 的码位暂不修改，例如 U+00B7、U+2022、U+2027、U+2035、U+2215
+- 设置 post.isFixedPitch 和 OS/2 panose.bProportion，使 fontconfig、Pango 和 GNOME Console 将字体识别为等宽字体
 
 ## 目录结构
 
@@ -115,7 +134,7 @@ dist/RowanCode-Bold.otf
 ./venv/bin/python scripts/package.py
 ```
 
-脚本会先运行构建（优先使用 cache/ 中的中文字形缓存），再把字体、README、CHANGELOG、LICENSE 和预览图打包到 release/RowanCode-v1.2.0.zip。
+脚本会先运行构建（优先使用 cache/ 中的中文字形缓存），再把字体、README、CHANGELOG、LICENSE、预览图和 examples/ 下的特性对比图打包到 release/RowanCode-v<version>.zip。
 
 ## 文本渲染
 
@@ -133,6 +152,16 @@ dist/RowanCode-Bold.otf
 - --line-spacing: 行高倍数，默认 1.4
 - --background: 背景色，默认 white
 - --color: 文字颜色，默认 black
+
+## 特性对比图
+
+对比图均从 original/ 中的 Noto Sans Mono CJK SC 原字体和 dist/ 中的新构建 Rowan Code 字体绘制，本地生成，不提交到 git 历史，但会随发布包打包。
+
+重新生成全部对比图：
+
+```
+./venv/bin/python scripts/render_feature_comparisons.py
+```
 
 ## 许可
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Rowan Code release zip from the current fonts and docs."""
+"""从当前字体和文档打包 Rowan Code 发布包。"""
 import argparse
 import hashlib
 import shutil
@@ -13,7 +13,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
+EXAMPLES = ROOT / "examples"
 RELEASE = ROOT / "release"
+
+COMPARISON_IMAGES = (
+    "i_before_after.png",
+    "I_before_after.png",
+    "zero_before_after.png",
+    "cjk_rounding_before_after.png",
+    "width_fix_before_after.png",
+)
 
 
 def read_version(cli_version=None):
@@ -76,20 +85,28 @@ def package(version, do_build=True):
         if not f.exists():
             raise SystemExit(f"missing file: {f}")
 
+    images = [EXAMPLES / name for name in COMPARISON_IMAGES]
+    for f in images:
+        if not f.exists():
+            raise SystemExit(f"missing comparison image: {f}")
+
     RELEASE.mkdir(parents=True, exist_ok=True)
     zip_path = RELEASE / f"RowanCode-v{version}.zip"
     prefix = f"RowanCode-v{version}"
 
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / prefix
-        stage.mkdir(parents=True)
+        (stage / "examples").mkdir(parents=True)
         for f in fonts + docs:
             shutil.copy2(f, stage / f.name)
+        for f in images:
+            shutil.copy2(f, stage / "examples" / f.name)
         make_preview(stage / "preview.png")
 
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for f in sorted(stage.iterdir()):
-                zf.write(f, arcname=f"{prefix}/{f.name}")
+            for f in sorted(p for p in stage.rglob("*") if p.is_file()):
+                arcname = f"{prefix}/{f.relative_to(stage).as_posix()}"
+                zf.write(f, arcname=arcname)
 
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"wrote {zip_path}")
