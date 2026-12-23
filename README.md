@@ -81,4 +81,4 @@ dist/RowanCode-Bold.otf
 
 ## 许可
 
-原始字体基于 SIL Open Font License 1.1，修改版保留原版权与许可信息。
+本字体基于 Noto Sans Mono CJK SC 修改，原版权归 Adobe 所有。Rowan Code 修改版同样以 SIL Open Font License 1.1 发布。完整许可和版权声明见 LICENSE.txt。

@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "original"
 DIST = ROOT / "dist"
 CACHE = ROOT / "cache"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 DIST.mkdir(parents=True, exist_ok=True)
 
 I_GLYPH = "cid63237"
@@ -238,13 +239,22 @@ def set_monospace_metadata(f):
     f["OS/2"].panose.bProportion = 9
 
 
+def font_revision_number():
+    """把版本号转换为 head.fontRevision 使用的数值。"""
+    parts = VERSION.split(".")
+    if len(parts) >= 3:
+        return float(f"{parts[0]}.{parts[1]}{parts[2]}")
+    return float(VERSION)
+
+
 def rename_font(f, spec):
     name_table = f["name"]
     values = {
         1: FAMILY,
         2: spec["style"],
-        3: f"1.000;PLUS7WIST;{spec['ps_name']}",
+        3: f"{VERSION};PLUS7WIST;{spec['ps_name']}",
         4: spec["full_name"],
+        5: f"Version {VERSION};PLUS7WIST;{spec['ps_name']}",
         6: spec["ps_name"],
     }
     for record in name_table.names:
@@ -257,6 +267,10 @@ def rename_font(f, spec):
     top.FamilyName = FAMILY
     top.FullName = spec["full_name"]
     top.Weight = spec["style"]
+    revision = font_revision_number()
+    f["head"].fontRevision = revision
+    if "CIDFontVersion" in top.rawDict:
+        top.rawDict["CIDFontVersion"] = revision
 
 
 def in_half_width_fix_range(cp):

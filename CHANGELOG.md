@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 - 2026-12-23
+
+### Fixed
+- 修正 LICENSE.txt 中重复的 OFL 声明
+- 补充 README 许可说明，明确修改版同样以 SIL Open Font License 1.1 发布
+- 统一字体元数据中的版本号为 VERSION 文件中的版本，涵盖 nameID 3、nameID 5、head.fontRevision 和 CIDFontVersion
+
 ## 1.4.0 - 2026-12-23
 
 ### Added
