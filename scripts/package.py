@@ -80,10 +80,14 @@ def package(version, do_build=True):
         if not f.exists():
             raise SystemExit(f"missing font: {f}")
 
-    docs = [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "LICENSE.txt"]
-    for f in docs:
-        if not f.exists():
-            raise SystemExit(f"missing file: {f}")
+    docs = [
+        (ROOT / "RELEASE_README.md", "README.md"),
+        (ROOT / "CHANGELOG.md", "CHANGELOG.md"),
+        (ROOT / "LICENSE.txt", "LICENSE.txt"),
+    ]
+    for source, _ in docs:
+        if not source.exists():
+            raise SystemExit(f"missing file: {source}")
 
     images = [EXAMPLES / name for name in COMPARISON_IMAGES]
     for f in images:
@@ -97,8 +101,10 @@ def package(version, do_build=True):
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / prefix
         (stage / "examples").mkdir(parents=True)
-        for f in fonts + docs:
+        for f in fonts:
             shutil.copy2(f, stage / f.name)
+        for source, name in docs:
+            shutil.copy2(source, stage / name)
         for f in images:
             shutil.copy2(f, stage / "examples" / f.name)
         make_preview(stage / "preview.png")
