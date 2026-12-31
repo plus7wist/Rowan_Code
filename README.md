@@ -1,6 +1,6 @@
 # Rowan Code
 
-![Rowan Code 改动预览](preview.png)
+![Rowan Code 改动预览](rowan-code-preview.png)
 
 基于 Noto Sans Mono CJK SC 修改的等宽字体，提供 Regular 和 Bold 两个字重。
 
