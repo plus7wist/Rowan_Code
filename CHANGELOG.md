@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- 移除 scripts/render_feature_comparisons.py 和发布包中的逐特性对比图，统一使用 README 预览图
+- 删除单独的 RELEASE_README.md，发布包直接使用根目录 README.md
+- 合并渲染脚本为 scripts/render_text.py，支持 @font、@font-compare、@bold、@regular 命令，预览图文本改由 scripts/preview.txt 提供
+
 ## 1.6.0 - 2026-12-31
 
 ### Changed

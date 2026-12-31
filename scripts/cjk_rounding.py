@@ -7,6 +7,7 @@
 预览：
     ./venv/bin/python scripts/cjk_rounding.py --output examples/cjk_rounding_preview.png
 """
+
 import argparse
 import math
 import tempfile
@@ -25,16 +26,16 @@ DEFAULT_CHARS = "口国永十人田日繁龘中木"
 DEFAULT_PREVIEW = ROOT / "examples" / "cjk_rounding_preview.png"
 ARC_TOLERANCE = 0.02
 CJK_RANGES = (
-    (0x3400, 0x4DBF),      # CJK 统一表意文字扩展 A
-    (0x4E00, 0x9FFF),      # CJK 统一表意文字
-    (0x20000, 0x2A6DF),    # 扩展 B
-    (0x2A700, 0x2B73F),    # 扩展 C
-    (0x2B740, 0x2B81F),    # 扩展 D
-    (0x2B820, 0x2CEAF),    # 扩展 E
-    (0x2CEB0, 0x2EBEF),    # 扩展 F
-    (0x2EBF0, 0x2EE5F),    # 扩展 I
-    (0x30000, 0x3134F),    # 扩展 G
-    (0x31350, 0x323AF),    # 扩展 H
+    (0x3400, 0x4DBF),  # CJK 统一表意文字扩展 A
+    (0x4E00, 0x9FFF),  # CJK 统一表意文字
+    (0x20000, 0x2A6DF),  # 扩展 B
+    (0x2A700, 0x2B73F),  # 扩展 C
+    (0x2B740, 0x2B81F),  # 扩展 D
+    (0x2B820, 0x2CEAF),  # 扩展 E
+    (0x2CEB0, 0x2EBEF),  # 扩展 F
+    (0x2EBF0, 0x2EE5F),  # 扩展 I
+    (0x30000, 0x3134F),  # 扩展 G
+    (0x31350, 0x323AF),  # 扩展 H
 )
 
 
@@ -142,12 +143,16 @@ def find_t_for_length(points, distance, total_length=None, iterations=2):
         left = splitCubicAtT(*points, t)[0]
         current = calcCubicArcLength(*left, tolerance=ARC_TOLERANCE)
         mt = 1.0 - t
-        dx = (3.0 * mt * mt * (p1[0] - p0[0])
-              + 6.0 * mt * t * (p2[0] - p1[0])
-              + 3.0 * t * t * (p3[0] - p2[0]))
-        dy = (3.0 * mt * mt * (p1[1] - p0[1])
-              + 6.0 * mt * t * (p2[1] - p1[1])
-              + 3.0 * t * t * (p3[1] - p2[1]))
+        dx = (
+            3.0 * mt * mt * (p1[0] - p0[0])
+            + 6.0 * mt * t * (p2[0] - p1[0])
+            + 3.0 * t * t * (p3[0] - p2[0])
+        )
+        dy = (
+            3.0 * mt * mt * (p1[1] - p0[1])
+            + 6.0 * mt * t * (p2[1] - p1[1])
+            + 3.0 * t * t * (p3[1] - p2[1])
+        )
         speed = math.hypot(dx, dy)
         if speed <= 1e-9:
             break
@@ -228,8 +233,14 @@ def make_arc(q1, q2, t1, t2, corner_point):
     return ("C", q1, c1, c2, q2)
 
 
-def round_contour(segments, radius, angle_threshold_deg=15.0, max_angle_deg=170.0,
-                  max_trim_fraction=0.85, min_trim=0.5):
+def round_contour(
+    segments,
+    radius,
+    angle_threshold_deg=15.0,
+    max_angle_deg=170.0,
+    max_trim_fraction=0.85,
+    min_trim=0.5,
+):
     measured = [(s, seg_length(s)) for s in segments]
     measured = [(s, length) for s, length in measured if length > 1e-6]
     segments = [s for s, _ in measured]
@@ -316,8 +327,14 @@ def cubic_value(p0, p1, p2, p3, t):
     mt2 = mt * mt
     t2 = t * t
     return (
-        mt2 * mt * p0[0] + 3.0 * mt2 * t * p1[0] + 3.0 * mt * t2 * p2[0] + t2 * t * p3[0],
-        mt2 * mt * p0[1] + 3.0 * mt2 * t * p1[1] + 3.0 * mt * t2 * p2[1] + t2 * t * p3[1],
+        mt2 * mt * p0[0]
+        + 3.0 * mt2 * t * p1[0]
+        + 3.0 * mt * t2 * p2[0]
+        + t2 * t * p3[0],
+        mt2 * mt * p0[1]
+        + 3.0 * mt2 * t * p1[1]
+        + 3.0 * mt * t2 * p2[1]
+        + t2 * t * p3[1],
     )
 
 
@@ -470,7 +487,9 @@ def round_cjk_glyphs(font, radius, angle_threshold_deg=15.0):
     return len(names), len(changed)
 
 
-def build_rounded_preview_font(source_path, output_path, chars, radius, angle_threshold_deg=15.0):
+def build_rounded_preview_font(
+    source_path, output_path, chars, radius, angle_threshold_deg=15.0
+):
     font = TTFont(source_path)
     cmap = font.getBestCmap()
     glyph_names = []
@@ -496,8 +515,11 @@ def make_comparison_image(rows, chars, output_path, sizes=(64, 32, 18)):
     line_heights = [int(size * 1.35) for size in sizes]
     row_h = 28 + sum(line_heights) + padding
 
-    img = Image.new("RGB", (padding + 2 * col_w + gap + padding,
-                              padding + 2 * row_h + gap + padding), "white")
+    img = Image.new(
+        "RGB",
+        (padding + 2 * col_w + gap + padding, padding + 2 * row_h + gap + padding),
+        "white",
+    )
     draw = ImageDraw.Draw(img)
 
     for index, (label, font_path) in enumerate(rows):
@@ -523,12 +545,17 @@ def preview(args):
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        for style, radius in (("Regular", args.radius_regular), ("Bold", args.radius_bold)):
+        for style, radius in (
+            ("Regular", args.radius_regular),
+            ("Bold", args.radius_bold),
+        ):
             source = ROOT / "original" / f"NotoSansMonoCJKsc-{style}.otf"
             if not source.exists():
                 raise SystemExit(f"missing font: {source}")
             rounded = tmp_dir / f"NotoSansMonoCJKsc-{style}-rounded.otf"
-            build_rounded_preview_font(source, rounded, chars, radius, args.angle_threshold)
+            build_rounded_preview_font(
+                source, rounded, chars, radius, args.angle_threshold
+            )
             rows.append((f"CJK {style} original", source))
             rows.append((f"CJK {style} rounded R={radius}", rounded))
         # 重新排成 2x2：Regular 原始/圆角在上，Bold 在下。
@@ -538,12 +565,28 @@ def preview(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Preview CJK corner rounding on Rowan Code")
+    parser = argparse.ArgumentParser(
+        description="Preview CJK corner rounding on Rowan Code"
+    )
     parser.add_argument("--chars", default=DEFAULT_CHARS, help="characters to preview")
-    parser.add_argument("--radius-regular", type=float, default=24.0, help="Regular radius in font units")
-    parser.add_argument("--radius-bold", type=float, default=32.0, help="Bold radius in font units")
-    parser.add_argument("--angle-threshold", type=float, default=15.0, help="minimum corner angle in degrees")
-    parser.add_argument("--output", default=str(DEFAULT_PREVIEW), help="output preview image")
+    parser.add_argument(
+        "--radius-regular",
+        type=float,
+        default=24.0,
+        help="Regular radius in font units",
+    )
+    parser.add_argument(
+        "--radius-bold", type=float, default=32.0, help="Bold radius in font units"
+    )
+    parser.add_argument(
+        "--angle-threshold",
+        type=float,
+        default=15.0,
+        help="minimum corner angle in degrees",
+    )
+    parser.add_argument(
+        "--output", default=str(DEFAULT_PREVIEW), help="output preview image"
+    )
     args = parser.parse_args()
     preview(args)
 

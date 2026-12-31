@@ -1,0 +1,28 @@
+@font dist/RowanCode-Regular.otf
+@font-compare original/NotoSansMonoCJKsc-Regular.otf
+
+#include <stdio.h>
+
+/* 随性绘画。*/
+static void draw(void) {
+        printf("┌──┬─────┐\n");
+        printf("└──┴─────┘\n");
+}
+
+@bold
+/* 「空行」跳过 → 返回结果 ≤ 0 项 */
+static int count_lines(void) {
+        int i = 0, lines = 0, ch, count = 0;
+        while ((ch = getchar()) != EOF) {
+                if (ch == '\n') lines += 1;
+                count += 1;
+        }
+        return count;
+}
+
+@regular
+int main(void) {
+        printf("count lines: %d\n", count_lines());
+        draw();
+        return 0;
+}

@@ -41,6 +41,7 @@ advance width 规范化：
 - 加号 + (cid63175)：缩短外伸部分并保持笔画粗细不变
 - 运算符 - = < > ~：对齐 + 的横杠宽度和中心，调整等号间距以及尖括号、波浪号比例
 """
+
 import argparse
 import unicodedata
 from collections import Counter
@@ -440,8 +441,7 @@ def normalize_cmap_widths(f):
             continue
 
         has_full_width = any(
-            unicodedata.east_asian_width(chr(cp)) in ("W", "F")
-            for cp in codepoints
+            unicodedata.east_asian_width(chr(cp)) in ("W", "F") for cp in codepoints
         )
         fix_cps = [
             cp
@@ -489,9 +489,7 @@ def normalize_cmap_widths(f):
                     scale_x = max_ink_width / ink_width
                     scaled_glyphs += 1
                 dx = (target - ink_width * scale_x) / 2.0 - xmin * scale_x
-            glyphset[glyph_name].draw(
-                TransformPen(pen, (scale_x, 0, 0, 1, dx, 0))
-            )
+            glyphset[glyph_name].draw(TransformPen(pen, (scale_x, 0, 0, 1, dx, 0)))
 
         new_charstring = pen.getCharString(
             private=private,
@@ -525,7 +523,9 @@ def normalize_cmap_widths(f):
 
 
 def cjk_cache_path(spec):
-    return CACHE / f"NotoSansMonoCJKsc-{spec['style']}-rounded-r{spec['cjk_radius']:g}.otf"
+    return (
+        CACHE / f"NotoSansMonoCJKsc-{spec['style']}-rounded-r{spec['cjk_radius']:g}.otf"
+    )
 
 
 def apply_latin_edits(f, spec):
@@ -593,9 +593,7 @@ def align_star_with_plus(f):
 
     star_bounds = bounds(STAR_GLYPH)
     plus_bounds = bounds(PLUS_GLYPH)
-    dy = round(
-        (plus_bounds[1] + plus_bounds[3] - star_bounds[1] - star_bounds[3]) / 2
-    )
+    dy = round((plus_bounds[1] + plus_bounds[3] - star_bounds[1] - star_bounds[3]) / 2)
     if dy == 0:
         return
 

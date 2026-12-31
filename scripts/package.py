@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """从当前字体和文档打包 Rowan Code 发布包。"""
+
 import argparse
 import hashlib
 import shutil
@@ -11,16 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
-EXAMPLES = ROOT / "examples"
 RELEASE = ROOT / "release"
-
-COMPARISON_IMAGES = (
-    "i_before_after.png",
-    "I_before_after.png",
-    "zero_before_after.png",
-    "cjk_rounding_before_after.png",
-    "width_fix_before_after.png",
-)
 
 
 def read_version(cli_version=None):
@@ -39,7 +31,12 @@ def build_fonts():
 
 def make_preview(out_path):
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "render_readme_preview.py")],
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "render_text.py"),
+            str(ROOT / "scripts" / "preview.txt"),
+            str(ROOT / "rowan-code-preview.png"),
+        ],
         cwd=ROOT,
         check=True,
     )
@@ -56,7 +53,7 @@ def package(version, do_build=True):
             raise SystemExit(f"missing font: {f}")
 
     docs = [
-        (ROOT / "RELEASE_README.md", "README.md"),
+        (ROOT / "README.md", "README.md"),
         (ROOT / "CHANGELOG.md", "CHANGELOG.md"),
         (ROOT / "LICENSE.txt", "LICENSE.txt"),
     ]
@@ -64,24 +61,17 @@ def package(version, do_build=True):
         if not source.exists():
             raise SystemExit(f"missing file: {source}")
 
-    images = [EXAMPLES / name for name in COMPARISON_IMAGES]
-    for f in images:
-        if not f.exists():
-            raise SystemExit(f"missing comparison image: {f}")
-
     RELEASE.mkdir(parents=True, exist_ok=True)
     zip_path = RELEASE / f"RowanCode-v{version}.zip"
     prefix = f"RowanCode-v{version}"
 
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / prefix
-        (stage / "examples").mkdir(parents=True)
+        stage.mkdir(parents=True)
         for f in fonts:
             shutil.copy2(f, stage / f.name)
         for source, name in docs:
             shutil.copy2(source, stage / name)
-        for f in images:
-            shutil.copy2(f, stage / "examples" / f.name)
         make_preview(stage / "preview.png")
 
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -101,8 +91,12 @@ def package(version, do_build=True):
 
 def main():
     parser = argparse.ArgumentParser(description="Package a Rowan Code release")
-    parser.add_argument("--version", default=None, help="release version (default: VERSION file)")
-    parser.add_argument("--no-build", action="store_true", help="skip running build_fonts.py")
+    parser.add_argument(
+        "--version", default=None, help="release version (default: VERSION file)"
+    )
+    parser.add_argument(
+        "--no-build", action="store_true", help="skip running build_fonts.py"
+    )
     args = parser.parse_args()
     package(read_version(args.version), do_build=not args.no_build)
 
