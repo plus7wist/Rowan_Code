@@ -9,8 +9,13 @@ dist/ 目录下的最终字体。
 等宽元数据：
 - post.isFixedPitch = 1
 - OS/2 panose.bProportion = 9 (Monospaced)
-DirectWrite 使用这些字段实现 IDWriteFont1::IsMonospacedFont，Windows
-Terminal 的设置界面会在字体不是等宽时给出警告。
+- OS/2.xAvgCharWidth = 500（半宽）
+DirectWrite 使用前两个字段实现 IDWriteFont1::IsMonospacedFont，Windows
+Terminal 的设置界面会在字体不是等宽时给出警告。但 Windows GDI 在
+panose.bProportion 为 Monospaced 时会忽略 hmtx，改用 xAvgCharWidth 作为
+字宽；源字体的 xAvgCharWidth 是按全部字形（大量 CJK 全宽字形）算出的
+979，导致 Windows 字体预览把西文字形也画成全宽。因此这里把
+xAvgCharWidth 设为半宽 500，让 GDI 按 500/1000 渲染双宽字体。
 
 advance width 规范化：
 - 半宽字形：500
@@ -28,8 +33,13 @@ advance width 规范化：
 
 修改的拉丁字形：
 - 小写 i (cid63237)：直竖干居中，顶部左侧加短横线，加大底部弯钩
+- 小写 j (cid63238)：在原字形基础上于顶部左侧增加短横线
+- 小写 l (cid63240)：在原字形基础上于顶部左侧增加短横线
 - 大写 I (cid63205)：上横对称缩短
 - 数字 0 (cid63180)：在内部增加圆点
+- 星号 * (cid63174)：垂直下移，使垂直中心与加号 + (cid63175) 对齐
+- 加号 + (cid63175)：缩短外伸部分并保持笔画粗细不变
+- 运算符 - = < > ~：对齐 + 的横杠宽度和中心，调整等号间距以及尖括号、波浪号比例
 """
 import argparse
 import unicodedata
@@ -52,14 +62,24 @@ VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 DIST.mkdir(parents=True, exist_ok=True)
 
 I_GLYPH = "cid63237"
+J_GLYPH = "cid63238"
+L_GLYPH = "cid63240"
 UPPER_I_GLYPH = "cid63205"
 ZERO_GLYPH = "cid63180"
+STAR_GLYPH = "cid63174"
+PLUS_GLYPH = "cid63175"
+MINUS_GLYPH = "cid63177"
+EQUAL_GLYPH = "cid63193"
+LESS_GLYPH = "cid63192"
+GREATER_GLYPH = "cid63194"
+TILDE_GLYPH = "cid63258"
 KAPPA = 0.5523
 
 FAMILY = "Rowan Code"
 HALF_WIDTH = 500
 FULL_WIDTH = 1000
 SIDE_MARGIN = 20
+PLUS_SCALE = 0.8
 
 # 这些码位范围内的 A 类/N 类字形在 wcwidth 中默认占一格，
 # 但源字体中很多字符的 advance 是 1000。
@@ -108,8 +128,29 @@ SPECS = {
             ("curveTo", (186, 680), (213, 656), (250, 656)),
             ("closePath",),
         ],
+        # j 在原字形顶部左侧增加的横线，l 在顶部左侧增加的横线
+        "j_bar": {
+            "stem_x": 223,
+            "top": 544,
+            "length": 64,
+            "thickness": 64,
+        },
+        "l_bar": {
+            "stem_x": 189,
+            "top": 768,
+            "length": 64,
+            "thickness": 64,
+        },
         # 数字 0 内部的圆点：中心 x、中心 y、半径
         "zero_dot": (250, 357, 56),
+        # 运算符目标几何：- 与 + 的横杠一致，= 对齐 + 的宽度，<> 和 ~ 调整比例
+        "minus_box": (71, 334, 429, 404),
+        "equal_bars": (
+            (71, 234, 429, 304),
+            (71, 434, 429, 504),
+        ),
+        "angle_box": (66, 135, 434, 603),
+        "tilde_box": (50, 274, 450, 464),
         # 大写 I 几何参数：竖干、下横、对称上横、y 范围
         "I_geom": {
             "stem": (203, 297),
@@ -151,8 +192,29 @@ SPECS = {
             ("curveTo", (162, 686), (198, 653), (250, 653)),
             ("closePath",),
         ],
+        # j 在原字形顶部左侧增加的横线，l 在顶部左侧增加的横线
+        "j_bar": {
+            "stem_x": 209,
+            "top": 562,
+            "length": 56,
+            "thickness": 84,
+        },
+        "l_bar": {
+            "stem_x": 154,
+            "top": 772,
+            "length": 56,
+            "thickness": 84,
+        },
         # 数字 0 内部的圆点：中心 x、中心 y、半径
         "zero_dot": (250, 362, 48),
+        # 运算符目标几何：- 与 + 的横杠一致，= 对齐 + 的宽度，<> 和 ~ 调整比例
+        "minus_box": (70, 323, 430, 428),
+        "equal_bars": (
+            (70, 220, 430, 325),
+            (70, 426, 430, 531),
+        ),
+        "angle_box": (60, 126, 440, 625),
+        "tilde_box": (40, 259, 460, 492),
         # 大写 I 几何参数：竖干、下横、对称上横、y 范围
         "I_geom": {
             "stem": (174, 323),
@@ -177,6 +239,58 @@ def build_i_outline(spec, glyphset):
     pen = T2CharStringPen(500, glyphset)
     draw_commands(pen, spec["i_outline"])
     draw_commands(pen, spec["dot"])
+    return pen
+
+
+def add_top_flag_to_original(f, glyph_name, bar, side):
+    """在原字形轮廓的顶部插入一条横线，其余轮廓保持不变。
+
+    side 为 "right" 时从竖干右侧向右伸出，为 "left" 时从竖干左侧向左伸出。
+    """
+    glyphset = f.getGlyphSet()
+    recording = RecordingPen()
+    glyphset[glyph_name].draw(recording)
+
+    stem_x = bar["stem_x"]
+    top_y = bar["top"]
+    length = bar["length"]
+    thickness = bar["thickness"]
+
+    commands = []
+    replaced = False
+    for op, args in recording.value:
+        if (
+            not replaced
+            and op == "lineTo"
+            and len(args) == 1
+            and args[0] == (stem_x, top_y)
+        ):
+            if side == "right":
+                commands.extend(
+                    (
+                        ("lineTo", ((stem_x, top_y - thickness),)),
+                        ("lineTo", ((stem_x + length, top_y - thickness),)),
+                        ("lineTo", ((stem_x + length, top_y),)),
+                    )
+                )
+            else:
+                commands.extend(
+                    (
+                        ("lineTo", ((stem_x - length, top_y),)),
+                        ("lineTo", ((stem_x - length, top_y - thickness),)),
+                        ("lineTo", ((stem_x, top_y - thickness),)),
+                    )
+                )
+            replaced = True
+        else:
+            commands.append((op, args))
+
+    if not replaced:
+        raise ValueError(f"top corner ({stem_x}, {top_y}) not found in {glyph_name}")
+
+    pen = T2CharStringPen(500, glyphset)
+    for op, args in commands:
+        getattr(pen, op)(*args)
     return pen
 
 
@@ -238,9 +352,15 @@ def set_monospace_metadata(f):
     DirectWrite 的 IDWriteFont1::IsMonospacedFont 会检查 post.isFixedPitch
     和 PANOSE bProportion。Windows Terminal 的设置界面用这些字段判断字体
     是否为等宽字体，因此这里显式设置这两个字段。
+
+    另外，Windows GDI 在 PANOSE bProportion 为 Monospaced 时会忽略 hmtx，
+    改用 OS/2.xAvgCharWidth 渲染字宽。源字体的 xAvgCharWidth 是 979
+    （大量全宽 CJK 字形拉高了平均值），会让西文变成全宽；设为半宽 500
+    后 GDI 才会按半宽/全宽渲染。
     """
     f["post"].isFixedPitch = 1
     f["OS/2"].panose.bProportion = 9
+    f["OS/2"].xAvgCharWidth = HALF_WIDTH
 
 
 def font_revision_number():
@@ -425,6 +545,26 @@ def apply_latin_edits(f, spec):
     xmin = bounds_pen.bounds[0]
     hmtx[I_GLYPH] = (adv, xmin)
 
+    adv_l, _ = hmtx[L_GLYPH]
+    pen_l = add_top_flag_to_original(f, L_GLYPH, spec["l_bar"], "left")
+    new_l = pen_l.getCharString()
+    old_l = charstrings[L_GLYPH]
+    new_l.private = old_l.private
+    charstrings[L_GLYPH] = new_l
+    bounds_pen_l = BoundsPen(glyphset)
+    new_l.draw(bounds_pen_l)
+    hmtx[L_GLYPH] = (adv_l, bounds_pen_l.bounds[0])
+
+    adv_j, _ = hmtx[J_GLYPH]
+    pen_j = add_top_flag_to_original(f, J_GLYPH, spec["j_bar"], "left")
+    new_j = pen_j.getCharString()
+    old_j = charstrings[J_GLYPH]
+    new_j.private = old_j.private
+    charstrings[J_GLYPH] = new_j
+    bounds_pen_j = BoundsPen(glyphset)
+    new_j.draw(bounds_pen_j)
+    hmtx[J_GLYPH] = (adv_j, bounds_pen_j.bounds[0])
+
     adv_i, _ = hmtx[UPPER_I_GLYPH]
     pen_i = build_upper_i_outline(spec, glyphset)
     new_i = pen_i.getCharString()
@@ -436,6 +576,151 @@ def apply_latin_edits(f, spec):
     hmtx[UPPER_I_GLYPH] = (adv_i, bounds_pen_i.bounds[0])
 
     add_zero_dot(f, spec)
+    align_star_with_plus(f)
+    shrink_plus_keep_stroke(f)
+    adjust_operators(f, spec)
+
+
+def align_star_with_plus(f):
+    """把 * 的垂直中心移到与 + 相同，符合常见编程字体的做法。"""
+    glyphset = f.getGlyphSet()
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+
+    def bounds(glyph_name):
+        pen = BoundsPen(glyphset)
+        glyphset[glyph_name].draw(pen)
+        return pen.bounds
+
+    star_bounds = bounds(STAR_GLYPH)
+    plus_bounds = bounds(PLUS_GLYPH)
+    dy = round(
+        (plus_bounds[1] + plus_bounds[3] - star_bounds[1] - star_bounds[3]) / 2
+    )
+    if dy == 0:
+        return
+
+    old_charstring = charstrings[STAR_GLYPH]
+    recording = RecordingPen()
+    glyphset[STAR_GLYPH].draw(recording)
+    pen = T2CharStringPen(500, glyphset)
+    transform_pen = TransformPen(pen, (1, 0, 0, 1, 0, dy))
+    for op, args in recording.value:
+        getattr(transform_pen, op)(*args)
+
+    new_charstring = pen.getCharString()
+    new_charstring.private = old_charstring.private
+    charstrings[STAR_GLYPH] = new_charstring
+
+
+def shrink_plus_keep_stroke(f, scale=PLUS_SCALE):
+    """缩小 + 的外伸长度，保持竖干和横杠的笔画粗细不变。"""
+    glyphset = f.getGlyphSet()
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+    recording = RecordingPen()
+    glyphset[PLUS_GLYPH].draw(recording)
+
+    xs = sorted({pt[0] for op, args in recording.value for pt in args})
+    ys = sorted({pt[1] for op, args in recording.value for pt in args})
+    old_xmin, old_xmax = xs[0], xs[-1]
+    old_ymin, old_ymax = ys[0], ys[-1]
+    cx = (old_xmin + old_xmax) / 2
+    cy = (old_ymin + old_ymax) / 2
+    new_xmin = round(cx - (cx - old_xmin) * scale)
+    new_xmax = round(cx + (old_xmax - cx) * scale)
+    new_ymin = round(cy - (cy - old_ymin) * scale)
+    new_ymax = round(cy + (old_ymax - cy) * scale)
+
+    def remap(x, y):
+        if x == old_xmin:
+            x = new_xmin
+        elif x == old_xmax:
+            x = new_xmax
+        if y == old_ymin:
+            y = new_ymin
+        elif y == old_ymax:
+            y = new_ymax
+        return (x, y)
+
+    pen = T2CharStringPen(500, glyphset)
+    for op, args in recording.value:
+        new_args = tuple(remap(x, y) for x, y in args)
+        getattr(pen, op)(*new_args)
+
+    old_charstring = charstrings[PLUS_GLYPH]
+    new_charstring = pen.getCharString()
+    new_charstring.private = old_charstring.private
+    charstrings[PLUS_GLYPH] = new_charstring
+
+    bounds_pen = BoundsPen(glyphset)
+    new_charstring.draw(bounds_pen)
+    hmtx = f["hmtx"]
+    adv, _ = hmtx[PLUS_GLYPH]
+    hmtx[PLUS_GLYPH] = (adv, bounds_pen.bounds[0])
+
+
+def replace_glyph_with_rects(f, glyph_name, boxes):
+    """用若干矩形轮廓替换字形，用于调整 - 和 =。"""
+    glyphset = f.getGlyphSet()
+    pen = T2CharStringPen(500, glyphset)
+    min_x = None
+    for x0, y0, x1, y1 in boxes:
+        pen.moveTo((x0, y0))
+        pen.lineTo((x1, y0))
+        pen.lineTo((x1, y1))
+        pen.lineTo((x0, y1))
+        pen.closePath()
+        min_x = x0 if min_x is None else min(min_x, x0)
+
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+    old_charstring = charstrings[glyph_name]
+    new_charstring = pen.getCharString()
+    new_charstring.private = old_charstring.private
+    charstrings[glyph_name] = new_charstring
+
+    hmtx = f["hmtx"]
+    adv, _ = hmtx[glyph_name]
+    hmtx[glyph_name] = (adv, min_x)
+
+
+def rescale_glyph_to_box(f, glyph_name, target_box):
+    """把字形轮廓线性映射到目标边界框，用于调整 < > ~ 的尺寸和位置。"""
+    glyphset = f.getGlyphSet()
+    bounds_pen = BoundsPen(glyphset)
+    glyphset[glyph_name].draw(bounds_pen)
+    old_x0, old_y0, old_x1, old_y1 = bounds_pen.bounds
+    new_x0, new_y0, new_x1, new_y1 = target_box
+    sx = (new_x1 - new_x0) / (old_x1 - old_x0)
+    sy = (new_y1 - new_y0) / (old_y1 - old_y0)
+    tx = new_x0 - old_x0 * sx
+    ty = new_y0 - old_y0 * sy
+
+    recording = RecordingPen()
+    glyphset[glyph_name].draw(recording)
+    pen = T2CharStringPen(500, glyphset)
+    transform_pen = TransformPen(pen, (sx, 0, 0, sy, tx, ty))
+    for op, args in recording.value:
+        getattr(transform_pen, op)(*args)
+
+    charstrings = f["CFF "].cff.topDictIndex[0].CharStrings
+    old_charstring = charstrings[glyph_name]
+    new_charstring = pen.getCharString()
+    new_charstring.private = old_charstring.private
+    charstrings[glyph_name] = new_charstring
+
+    new_bounds = BoundsPen(glyphset)
+    new_charstring.draw(new_bounds)
+    hmtx = f["hmtx"]
+    adv, _ = hmtx[glyph_name]
+    hmtx[glyph_name] = (adv, new_bounds.bounds[0])
+
+
+def adjust_operators(f, spec):
+    """调整 - = < > ~ 的大小和位置，使运算符与 + 的视觉风格一致。"""
+    replace_glyph_with_rects(f, MINUS_GLYPH, (spec["minus_box"],))
+    replace_glyph_with_rects(f, EQUAL_GLYPH, spec["equal_bars"])
+    rescale_glyph_to_box(f, LESS_GLYPH, spec["angle_box"])
+    rescale_glyph_to_box(f, GREATER_GLYPH, spec["angle_box"])
+    rescale_glyph_to_box(f, TILDE_GLYPH, spec["tilde_box"])
 
 
 def build_cjk_cache(spec):
@@ -470,6 +755,10 @@ def build_final(spec, rebuild_cjk=False):
     normalize_cmap_widths(f)
     set_monospace_metadata(f)
     rename_font(f, spec)
+    # 原字体的 DSIG 数字签名在修改字形后已经失效，移除它，
+    # 避免 Windows 继续显示“已数字签名”。
+    if "DSIG" in f:
+        del f["DSIG"]
     f.recalcBBoxes = False
     f.save(spec["dst"])
     print(f"wrote {spec['dst']}")

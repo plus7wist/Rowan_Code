@@ -13,7 +13,7 @@ OUT_PATH = ROOT / "rowan-code-preview.png"
 PAD = 20
 GAP = 32
 HEADER_H = 40
-PANEL_W = 564
+PANEL_W = 580
 BG = (16, 18, 22)
 PANEL_BG = (24, 28, 35)
 PANEL_OUTLINE = (48, 54, 64)
@@ -42,35 +42,30 @@ WEIGHTS = (
     ),
 )
 
-# (小标题, [Regular 行, Bold 行])，每行是 (字号, 文本)。
-BLOCKS = (
-    (
-        "i / I / 0 glyph changes",
-        (
-            ((48, "iii III 000 O0O 1lI"),),
-            ((48, "iii III 000 O0O 1lI"),),
-        ),
-    ),
-    (
-        "CJK uniform rounding",
-        (
-            ((44, "口国永田回日龍"),),
-            ((44, "口国永田回日龍"),),
-        ),
-    ),
-    (
-        "Half-width symbols & terminal alignment",
-        (
-            (
-                (24, "‘ ’ “ ” … — ± × ÷ ≤ ≥ ≠ ∞ ∀ ∑ √"),
-                (24, "src/main.rs → build/app  ┌──┐ ● ○ ■ □"),
-            ),
-            (
-                (24, "‘ ’ “ ” … — ± × ÷ ≤ ≥ ≠ ∞ ∀ ∑ √"),
-                (24, "src/main.rs → build/app  ┌──┐ ● ○ ■ □"),
-            ),
-        ),
-    ),
+CODE_SIZE = 22
+
+# 一段逻辑完整的 C 代码；主体用 Regular，末尾少量行用 Bold 展示字重。
+CODE_ROWS = (
+    ("Reg", "#include <stdio.h>"),
+    ("Reg", "/* I/O 统计：“空行”跳过 → 返回结果 ≤ 0 项 */"),
+    ("Reg", "static int next_line(int ch, int prev);"),
+    ("Reg", "int main(void) {"),
+    ("Reg", "    unsigned mask = ~0u;"),
+    ("Reg", "    int i = 0, j = 0, ch, prev = '\\n';"),
+    ("Reg", "    while ((ch = getchar()) != EOF) {"),
+    ("Reg", "        if (next_line(ch, prev)) j++;"),
+    ("Reg", "        if (ch > 0 && ch < 128) mask -= ch;"),
+    ("Reg", "        prev = ch;"),
+    ("Reg", "    }"),
+    ("Reg", "    printf(\"┌──┬─────┐\\n\");"),
+    ("Reg", "    for (i = 0; i < j; i++)"),
+    ("Reg", "        printf(\"│ %d │ %u │\\n\", i, mask);"),
+    ("Reg", "    printf(\"└──┴─────┘\\n\");"),
+    ("Reg", "    return 0;"),
+    ("Reg", "}"),
+    ("Bold", "static int next_line(int ch, int prev) {"),
+    ("Bold", "    return ch == '\\n' && prev != '\\n';"),
+    ("Bold", "}"),
 )
 
 
@@ -98,17 +93,18 @@ def row_metrics(size):
 
 
 def render():
-    height = PAD + HEADER_H + 18
-    for _, weight_rows in BLOCKS:
-        height += 20 + 12
-        for rows in weight_rows:
-            for size, _ in rows:
-                height += row_metrics(size)[2]
-    height += PAD - 12 + 30
+    _, _, row_h = row_metrics(CODE_SIZE)
+    content_h = row_h * len(CODE_ROWS)
+    height = PAD + HEADER_H + 18 + content_h + PAD + 30
     width = PAD * 2 + PANEL_W * 2 + GAP
 
     img = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(img)
+
+    paths = {
+        "Reg": (WEIGHTS[0][1], WEIGHTS[0][2]),
+        "Bold": (WEIGHTS[1][1], WEIGHTS[1][2]),
+    }
 
     def render_panel(x, header, header_color, after):
         draw.rounded_rectangle(
@@ -119,23 +115,13 @@ def render():
         )
         draw.text((x + 12, PAD + 10), header, font=LABEL, fill=header_color)
         yy = PAD + HEADER_H + 18
-        for label, weight_rows in BLOCKS:
-            draw.text((x + 4, yy), label, font=SMALL, fill=MUTED)
-            yy += 20
-            for weight_label, before_path, after_path in WEIGHTS:
-                path = after_path if after else before_path
-                start_y = yy
-                for size, text in weight_rows[
-                    0 if weight_label == "Reg" else 1
-                ]:
-                    ascent, _, row_h = row_metrics(size)
-                    font = load_font(path, size)
-                    draw_text_row(draw, font, x + 68, yy + ascent, text)
-                    yy += row_h
-                draw.text(
-                    (x + 8, start_y + 18), weight_label, font=SMALL, fill=MUTED
-                )
-            yy += 12
+        ascent, _, _ = row_metrics(CODE_SIZE)
+        for weight_label, text in CODE_ROWS:
+            before_path, after_path = paths[weight_label]
+            path = after_path if after else before_path
+            font = load_font(path, CODE_SIZE)
+            draw_text_row(draw, font, x + 22, yy + ascent, text)
+            yy += row_h
 
     render_panel(PAD, "Before · Noto Sans Mono CJK SC", BEFORE_COLOR, False)
     render_panel(PAD + PANEL_W + GAP, "After · Rowan Code", AFTER_COLOR, True)
